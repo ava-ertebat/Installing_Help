@@ -1,0 +1,80 @@
+1: Make Directory And Set Permission with this command
+
+```
+# قدم اول: ساخت تمام پوشه‌ها (اگر از قبل نساخته‌اید)
+sudo mkdir -p /opt/chat/mattermost/postgres-data
+sudo mkdir -p /opt/chat/mattermost/mattermost-config
+sudo mkdir -p /opt/chat/mattermost/mattermost-data
+sudo mkdir -p /opt/chat/mattermost/mattermost-logs
+sudo mkdir -p /opt/chat/mattermost/mattermost-plugins
+sudo mkdir -p /opt/chat/mattermost/mattermost-client-plugins
+
+# قدم دوم: تنظیم دسترسی کلی برای Mattermost (کاربر 2000)
+sudo chown -R 2000:2000 /opt/chat/mattermost/
+
+# قدم سوم: تنظیم دسترسی اختصاصی برای دیتابیس با مسیر صحیح (کاربر 999)
+sudo chown -R 999:999 /opt/chat/mattermost/postgres-data/
+
+```
+
+2:Use This Ymal Code on the Portainer Stack
+
+
+```
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:13-alpine
+    container_name: mattermost-db
+    restart: unless-stopped
+    volumes:
+      # استفاده از Named Volume به جای Bind Mount
+      - postgres_data:/var/lib/postgresql/data
+    environment:
+      - POSTGRES_USER=mmuser
+      - POSTGRES_PASSWORD=Soheyla641@
+      - POSTGRES_DB=mattermost
+    networks:
+      - mattermost-net
+
+  mattermost:
+    image: mattermost/mattermost-team-edition:latest
+    container_name: mattermost-app
+    restart: unless-stopped
+    depends_on:
+      - postgres
+    ports:
+      - "8065:8065"
+    volumes:
+      # استفاده از Named Volumes برای تمام داده‌های Mattermost
+      - mattermost_config:/mattermost/config
+      - mattermost_data:/mattermost/data
+      - mattermost_logs:/mattermost/logs
+      - mattermost_plugins:/mattermost/plugins
+      - mattermost_client_plugins:/mattermost/client/plugins
+    environment:
+      - MM_SQLSETTINGS_DRIVERNAME=postgres
+      - MM_SQLSETTINGS_DATASOURCE=postgres://mmuser:Soheyla641@@postgres:5432/mattermost?sslmode=disable&connect_timeout=10
+      - MM_SERVICESETTINGS_SITEURL=http://chat.nichosting.ir
+      - MM_ADMIN_USERNAME=ava-ertebat
+      - MM_ADMIN_PASSWORD=Soheyla641@
+    networks:
+      - mattermost-net
+
+networks:
+  mattermost-net:
+    driver: bridge
+    name: mattermost-net
+
+# تعریف Named Volumes در انتهای فایل
+volumes:
+  postgres_data:
+  mattermost_config:
+  mattermost_data:
+  mattermost_logs:
+  mattermost_plugins:
+  mattermost_client_plugins:
+
+
+```
